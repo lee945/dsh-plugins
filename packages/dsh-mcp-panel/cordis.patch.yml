@@ -1,0 +1,43 @@
+# MCP panel bundle: one sidebar panel that manages the Host's MCP servers.
+#
+# The panel itself has no Host logic (index.js is an empty apply): it reads and
+# writes the shipped `@deepseek-ai/dsh-mcp-manager` through the browser Remote
+# (`ctx.remote.mcpManager`) and the settings ConfigForms service.
+#
+# The `mcp-manager` override below declares the servers this installation uses.
+# A profile-layer entry replaces the manager's complete `servers` map, and each
+# entry's `enabled` flag is the durable on/off intent the panel edits. Keep a
+# server out of this map while another `dsh-mcp-client` row owns the same
+# `serverName`: two live instances of one name collide at mount time.
+- insert:
+    - id: mcp-panel
+      name: dsh-mcp-panel
+- id: mcp-manager
+  config:
+    servers:
+      playwright:
+        transport: stdio
+        command: npx
+        args:
+          - '@playwright/mcp@latest'
+        enabled: false
+      rea:
+        transport: stdio
+        command: 'D:\Program Files\nodejs\node.exe'
+        args:
+          - 'D:\Program Files\nodejs\node_global\node_modules\rea-agents\scripts\rea.mjs'
+          - mcp
+        env:
+          REA_MCP_OUTPUT_SCHEMA_PROFILE: 'off'
+          REA_MCP_INPUT_SCHEMA_PROFILE: compact
+          JAVA_HOME: 'D:\Program Files\Java\jdk-11'
+        enabled: false
+      chrome:
+        transport: streamable-http
+        url: http://127.0.0.1:12306/mcp
+        enabled: false
+      yakit:
+        transport: streamable-http
+        url: http://127.0.0.1:11432/mcp
+        # Kept on by default: the Yakit MCP server this machine already serves.
+        enabled: true

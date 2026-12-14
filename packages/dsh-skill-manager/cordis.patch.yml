@@ -1,0 +1,8 @@
+# Skills panel bundle.
+#
+# One Host row owns the `skillManager` Remote namespace (host2.js), one Client
+# module renders the sidebar panel (client.js). Together they list the skill
+# files under the local skill roots, preview them, and create or edit them.
+- insert:
+    - id: skill-manager
+      name: dsh-skill-manager

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Skills panel",
+    "description": "A sidebar panel for skill files: lists the project roots (.dsh/skills, .agents/skills) and the user root (~/.dsh/skills), and previews, creates, edits, or deletes SKILL.md files that the skill system reloads on its own.",
+    "detail": "docs/DETAIL.md"
+  }
+}

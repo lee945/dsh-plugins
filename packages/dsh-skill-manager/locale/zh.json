@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Skills 面板",
+    "description": "侧边栏里的技能面板：列出项目级（.dsh/skills、.agents/skills）和用户级（~/.dsh/skills）的技能文件，可预览、新建、编辑、删除 SKILL.md，改完技能系统自动重新加载。",
+    "detail": "docs/DETAIL.md"
+  }
+}

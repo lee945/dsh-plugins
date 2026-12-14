@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "MCP 服务器面板",
+    "description": "侧边栏里的 MCP 服务器面板：列出本机由 Host 管理的 MCP 服务器，显示每条连接状态，并可直接启停、测试连接和重启，无需改配置文件。",
+    "detail": "docs/DETAIL.md"
+  }
+}

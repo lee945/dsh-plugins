@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "MCP panel",
+    "description": "A sidebar panel that lists the MCP servers this Host manages, shows each connection status, and toggles, tests, or restarts them without editing configuration files.",
+    "detail": "docs/DETAIL.md"
+  }
+}

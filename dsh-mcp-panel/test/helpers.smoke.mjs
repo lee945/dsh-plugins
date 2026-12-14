@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-const source = readFileSync(new URL('./client.js', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8')
 const start = source.indexOf('const SERVER_NAME_PATTERN')
 const end = source.indexOf('/** Union of the manager')
 if (start < 0 || end < 0) throw new Error('could not locate helpers')

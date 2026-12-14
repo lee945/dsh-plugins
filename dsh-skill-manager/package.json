@@ -1,18 +1,18 @@
 {
   "name": "dsh-skill-manager",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "private": true,
   "type": "module",
   "description": "Skills panel for the DSH web/desktop client: list the skills a Session can use, preview them, and create or edit project-level and user-level SKILL.md files.",
   "exports": {
-    ".": "./host3.js",
-    "./client": "./client.js",
+    ".": "./src/host3.js",
+    "./client": "./src/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
-    "host3.js",
-    "client.js",
+    "src/host3.js",
+    "src/client.js",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",

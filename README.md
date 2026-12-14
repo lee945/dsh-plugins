@@ -58,6 +58,12 @@ dsh-plugins/
 Requires DSH Desktop or `dsh web` with the `desktop` profile.
 
 1. Download the bundle from [Releases](../../releases), or build it yourself (see below).
+
+   | Bundle | Version | Asset | SHA-256 |
+   | --- | --- | --- | --- |
+   | `dsh-mcp-panel` | 1.1.4 | [`dsh-mcp-panel-1.1.4.tgz`](../../releases/download/mcp-panel-v1.1.4/dsh-mcp-panel-1.1.4.tgz) | `6d612d86…d25d9da4` |
+   | `dsh-skill-manager` | 1.5.1 | [`dsh-skill-manager-1.5.1.tgz`](../../releases/download/skill-manager-v1.5.1/dsh-skill-manager-1.5.1.tgz) | `0b75ad20…7c01be9b` |
+
 2. Install with the built-in plugin manager:
 
 ```
@@ -98,7 +104,8 @@ Neither panel ships write logic of its own:
 1. **The Host half is cached by resolved URL.** Toggling the plugin row or reinstalling does not re-import it. To verify new Host code, restart the app or rename the entry file so the Loader resolves a different URL. The browser half only needs a window refresh.
 2. **`ctx.remote.<namespace>` throws without `inject`.** A plugin that mounts its own Remote namespace cannot list it in `inject`; read it with `ctx.get('remote.<namespace>')` instead.
 3. **Host results must be lossless JSON.** A payload with an `undefined` field fails serialization; omit the key.
-4. **Package names are local bundle ids.** Both packages are `private: true` and are not published to npm; the two names are already taken there by unrelated projects. If you ever publish, rename to `@<your-scope>/...` first.
+4. **Package names are local bundle ids.** Both packages are `private: true` and are not published to npm; the two names are already taken there by unrelated projects.
+5. **Each bundle ships its own patch.** `package.json` → `dsh.bundle.patch` points at the package's `cordis.patch.yml`, so the profile root's `cordis.patch.yml` needs no `insert` row for these plugins. The `mcp-manager` block inside the MCP panel's patch is a bundle-layer default; once a profile layer writes `servers`, that profile copy wins and the shipped defaults stop applying. If you ever publish, rename to `@<your-scope>/...` first.
 
 ## License
 

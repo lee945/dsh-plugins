@@ -1,26 +1,38 @@
 {
   "name": "dsh-skill-manager",
-  "version": "1.5.1",
+  "version": "1.6.4",
   "private": true,
   "type": "module",
   "description": "Skills panel for the DSH web/desktop client: list the skills a Session can use, preview them, and create or edit project-level and user-level SKILL.md files.",
   "exports": {
-    ".": "./src/host3.js",
+    ".": "./src/host4.js",
     "./client": "./src/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "src/host3.js",
+    "src/host4.js",
     "src/client.js",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
     "icon.svg"
   ],
-  "dependencies": {
-    "@deepseek-ai/cordis": "4.1.0",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5"
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.2.1",
+    "@deepseek-ai/dsh-typert-protocol": "^0.3.0-rc.4"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "optional": true
+    }
   },
   "dsh": {
     "bundle": {

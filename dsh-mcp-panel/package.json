@@ -1,23 +1,45 @@
 {
   "name": "dsh-mcp-panel",
-  "version": "1.1.4",
+  "version": "2.0.1",
   "private": true,
   "type": "module",
-  "description": "MCP server panel for the DSH web/desktop client: list managed servers, watch status, toggle, probe, restart, and create, edit, or delete the configured entries.",
+  "description": "MCP server panel for the DSH web/desktop client: edit the shared DeepSeek Harness mcp-client rows that CC Switch also manages, and mirror edits into CC Switch's MCP archive.",
   "exports": {
-    ".": "./src/index.js",
+    ".": "./src/host.js",
     "./client": "./src/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
-    "src/index.js",
+    "src/host.js",
     "src/client.js",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
     "icon.svg"
   ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.2.1",
+    "@deepseek-ai/dsh-atomic-write": "^0.3.0-rc.4",
+    "@deepseek-ai/dsh-typert-protocol": "^0.3.0-rc.4"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-atomic-write": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "optional": true
+    }
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

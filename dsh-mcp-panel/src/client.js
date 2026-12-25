@@ -1,11 +1,11 @@
 /**
  * Browser half of the MCP panel bundle.
  *
- * Registers one sidebar panel plus the page it opens in the main column. The
- * page reads and writes the shipped MCP manager — `remote.mcpManager`
- * (`watch` / `probe` / `restart`) for live status, and the settings
- * `ConfigForms` service for each server's durable `enabled` intent — so this
- * bundle carries no management logic of its own.
+ * Registers one sidebar panel plus the page it opens in the main column.
+ * Version 2.x edits the shared `@deepseek-ai/dsh-mcp-client` rows written by
+ * CC Switch through the bundle's own `mcpNativeRows` Host Remote. Connection
+ * state is the tools visible in this Host (the shipped manager does not list
+ * static client rows), so probe and restart are intentionally not offered.
  */
 
 window.__ModuleLoader__.load({
@@ -18,22 +18,24 @@ window.__ModuleLoader__.load({
     const NS = 'mcpPanel'
     /** Id shared by the sidebar entry and the main panel it opens. */
     const PANEL_ID = 'mcp-panel'
-    /** Profile entry id of the shipped manager the panel drives. */
-    const MANAGER_ENTRY_ID = 'mcp-manager'
-    /** Client service key of the manager's Remote namespace. */
-    const MCP_SERVICE = 'remote.mcpManager'
+    /** Remote namespace this bundle's Host half exposes for shared rows. */
+    const REMOTE_NS = 'mcpNativeRows'
+    /** Package name the contribution registers under. */
+    const PACKAGE = 'dsh-mcp-panel'
 
     const zh = {
       panel: 'MCP',
       title: 'MCP 服务器',
-      intro: '启停、测试和重启这台机器上配置的 MCP 服务器',
-      refresh: '刷新状态',
+      intro: '编辑和 CC Switch 共用的 DSH MCP 服务器配置，两边改的是同一份原生行',
+      refresh: '刷新',
       loading: '正在读取服务器…',
       empty: '还没有配置 MCP 服务器。',
       unavailable: '这里没有可以管理的 MCP 服务器：当前部署没有启用服务器管理功能。',
       mcpAbsent: '服务器管理功能没有加载，暂时读不到状态。',
       readonlyNote: '当前部署的设置为只读，开关暂不可用。',
       foot: '开关会立即生效：开启后它的工具会挂载上来，关闭后随即卸载。',
+      nativeFoot: '改动直接写进本 profile 的 dsh-mcp-client 行，并同步到 CC Switch 的 MCP 档案。其他 agent（Claude、Codex…）的配置要等 CC Switch 下次同步才会更新。连接状态来自当前可见的 MCP 工具，不再提供测试和重启。',
+      savedArchiveFailed: '已保存到 DSH，但 CC Switch 档案没有同步成功：{message}',
       writeRefused: '这次修改没有被接受，已重新读取当前状态，请再试一次。',
       writeFailed: '修改没有保存：{message}',
       restartFailed: '重启没有成功：{message}',
@@ -50,6 +52,7 @@ window.__ModuleLoader__.load({
       stateDisabled: '已停用',
       stateClosed: '已关闭',
       stateWaitingCredentials: '等待凭据',
+      stateWaitingTools: '已启用 · 尚未发现工具（连接中或连接失败）',
       stateFailed: '失败：{reason}',
       stateUnknown: '未知',
       stateReasonGaveUp: '重连次数用尽',
@@ -78,6 +81,7 @@ window.__ModuleLoader__.load({
       editorEdit: '编辑 {name}',
       nameLabel: '名字（字母、数字、下划线、连字符，1–32 字符）',
       nameHint: '名字同时是工具命名空间的前缀，改名字等于换一套工具。',
+      nameLockedHint: '这个 server 由 CC Switch 共用，名字固定；要换名字请新建一个再删除旧的。',
       transportLabel: '传输方式',
       transportStdio: '本地进程（stdio）',
       transportHttp: 'HTTP（streamable-http）',
@@ -94,6 +98,12 @@ window.__ModuleLoader__.load({
       cancel: '取消',
       saved: '已保存',
       removed: '已删除',
+      importLocal: '从本地导入',
+      importing: '正在导入…',
+      importedSome: '已从 CC Switch 本地导入 {count} 个：{names}',
+      importedSomeSkipped: '已从 CC Switch 本地导入 {count} 个：{names}；跳过 {skipped} 个不支持的条目',
+      importedNone: 'CC Switch 里为 DSH 启用了 {count} 个本地 MCP，它们都已在列表里，没有需要导入的。',
+      importFailed: '从本地导入失败：{message}',
       saveFailed: '保存失败：{message}',
       removeFailed: '删除失败：{message}',
       problemName: '名字必须是 1–32 个字母、数字、下划线或连字符',
@@ -109,14 +119,16 @@ window.__ModuleLoader__.load({
     const en = {
       panel: 'MCP',
       title: 'MCP servers',
-      intro: 'Enable, test, and restart the MCP servers configured on this machine',
-      refresh: 'Refresh status',
+      intro: 'Edit the DSH MCP server configuration shared with CC Switch; both sides edit the same native rows',
+      refresh: 'Refresh',
       loading: 'Reading servers…',
       empty: 'No MCP server is configured yet.',
       unavailable: 'Nothing to manage here: this deployment does not enable MCP server management.',
       mcpAbsent: 'MCP server management is not loaded, so status cannot be read right now.',
       readonlyNote: 'Settings are read-only in this deployment, so the switches are unavailable.',
       foot: 'A switch applies immediately: turning a server on mounts its tools, turning it off unmounts them.',
+      nativeFoot: 'Edits go straight into this profile’s dsh-mcp-client rows and are mirrored into CC Switch’s MCP archive. Other agents (Claude, Codex, …) pick them up on CC Switch’s next sync. Connection state is inferred from the MCP tools visible here; probe and restart are no longer offered.',
+      savedArchiveFailed: 'Saved to DSH, but the CC Switch archive could not be updated: {message}',
       writeRefused: 'The change was not accepted; the current state was re-read, so try again.',
       writeFailed: 'The change was not saved: {message}',
       restartFailed: 'Restart failed: {message}',
@@ -133,6 +145,7 @@ window.__ModuleLoader__.load({
       stateDisabled: 'Disabled',
       stateClosed: 'Closed',
       stateWaitingCredentials: 'Waiting for credentials',
+      stateWaitingTools: 'Enabled · no tools seen yet (connecting or failed)',
       stateFailed: 'Failed: {reason}',
       stateUnknown: 'Unknown',
       stateReasonGaveUp: 'reconnect attempts exhausted',
@@ -161,6 +174,7 @@ window.__ModuleLoader__.load({
       editorEdit: 'Edit {name}',
       nameLabel: 'Name (letters, digits, underscore, hyphen; 1–32 characters)',
       nameHint: 'The name also prefixes the tool namespace, so renaming means a different set of tools.',
+      nameLockedHint: 'This server is shared with CC Switch, so its name is fixed; create a new server and delete the old one if you need a new name.',
       transportLabel: 'Transport',
       transportStdio: 'Local process (stdio)',
       transportHttp: 'HTTP (streamable-http)',
@@ -177,6 +191,12 @@ window.__ModuleLoader__.load({
       cancel: 'Cancel',
       saved: 'Saved',
       removed: 'Deleted',
+      importLocal: 'Import from local',
+      importing: 'Importing…',
+      importedSome: 'Imported {count} from CC Switch: {names}',
+      importedSomeSkipped: 'Imported {count} from CC Switch: {names}; skipped {skipped} unsupported entries',
+      importedNone: 'CC Switch has {count} local MCP servers enabled for DSH, and all are already listed; nothing to import.',
+      importFailed: 'Import from local failed: {message}',
       saveFailed: 'Could not save: {message}',
       removeFailed: 'Could not delete: {message}',
       problemName: 'The name must be 1–32 letters, digits, underscores, or hyphens',
@@ -275,6 +295,7 @@ window.__ModuleLoader__.load({
         confirming: null,
         removing: null,
         saving: false,
+        importing: false,
       }
       const listeners = new Set()
       const store = {
@@ -342,6 +363,8 @@ window.__ModuleLoader__.load({
             text: t('stateReconnecting', { attempt: status.attempt, max: status.maxAttempts }),
             detail: explain(t, status.lastError),
           }
+        case 'waiting-tools':
+          return { tone: 'warn', text: t('stateWaitingTools') }
         case 'disabled':
           return { tone: 'idle', text: t('stateDisabled') }
         case 'closed':
@@ -519,86 +542,180 @@ window.__ModuleLoader__.load({
       ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'mcp-panel: dictionaries')
       const t = ctx.locale.bind(NS)
       const store = createStore()
-      const describe = ctx.configForms.describe()
-      /** @type {AbortController | undefined} */
-      let watchAbort
-      const probeAborts = new Map()
+      const zod = require('zod')
+      // The panel mounts its own Remote namespace; nothing in the shipped assembly
+      // serves these profile rows.
+      let mountPromise = null
+      let mountDisposer = null
+      let mountFailure = null
+      const jsonAny = () => ({ mode: 'strict', typeSymbol: `${PACKAGE}#json`, create: () => zod.any(), jsonSchema: {} })
+      const endpoint = (method) => ({
+        id: `${PACKAGE}#${REMOTE_NS}/${method}`,
+        namespace: REMOTE_NS,
+        service: REMOTE_NS,
+        method,
+        implementation: method,
+        invocation: { kind: 'direct' },
+        parameters: [{ name: 'request', wire: 'request', source: 'json', codec: jsonAny(), strictCodec: jsonAny() }],
+        cancellation: { parameter: 'signal' },
+        result: jsonAny(),
+      })
+      const createContribution = () => ({
+        package: PACKAGE,
+        descriptors: ['list', 'save', 'setEnabled', 'remove', 'importLocal'].map(endpoint),
+      })
+      const mount = () => {
+        mountPromise = (async () => {
+          try {
+            mountDisposer = await ctx.remote.$mount(createContribution())
+            mountFailure = null
+            return mountDisposer
+          } catch (error) {
+            mountFailure = messageOf(error)
+            throw error
+          }
+        })()
+        return mountPromise
+      }
+      const mounted = mount()
+      ctx.effect(() => () => {
+        void mounted.then(() => { if (mountDisposer !== null) void mountDisposer() }, () => {})
+      }, 'mcp-panel: remote contribution')
+      /** One Host call, unwrapped. Retries the mount once after a carrier reset. */
+      const call = async (method, request) => {
+        try { await mounted } catch { await mount() }
+        // `ctx.get` avoids the injection guard: this namespace is mounted by this
+        // plugin itself and cannot be listed in `inject`.
+        let namespace = ctx.get === undefined ? undefined : ctx.get(`remote.${REMOTE_NS}`)
+        if (namespace === undefined) {
+          try { namespace = ctx.remote[REMOTE_NS] } catch { /* guarded sub-service access */ }
+        }
+        if (namespace === undefined) throw new Error(`remote namespace ${REMOTE_NS} is not mounted${mountFailure === null ? '' : `: ${mountFailure}`}`)
+        if (typeof namespace[method] !== 'function') throw new Error(`remote method ${REMOTE_NS}/${method} is not mounted`)
+        let response
+        try { response = await namespace[method](request) } catch (error) { throw new Error(`${method}: ${messageOf(error)}`) }
+        if (response !== null && typeof response === 'object' && response.ok === true) return response.value
+        const failure = response !== null && typeof response === 'object' ? response.error : undefined
+        throw new Error(failure === undefined ? 'the Host call failed' : String(failure.message))
+      }
+      const rowsApi = () => ({
+        list: () => call('list', {}),
+        save: (request) => call('save', request),
+        setEnabled: (request) => call('setEnabled', request),
+        remove: (request) => call('remove', request),
+        importLocal: () => call('importLocal', {}),
+      })
+      let refreshRunning
+      let disposed = false
 
-      /** The manager's Remote namespace, resolved late so a deployment without it still renders. */
-      const manager = () => ctx.get(MCP_SERVICE)
-
-      const syncConfig = () => {
-        const snapshot = describe.getSnapshot()
-        const namespaces = snapshot.view?.namespaces ?? []
-        const view = namespaces.find((candidate) => candidate.ns === MANAGER_ENTRY_ID)
-          ?? namespaces.find((candidate) => candidate.value !== null
-            && typeof candidate.value === 'object'
-            && Object.prototype.hasOwnProperty.call(candidate.value, 'servers'))
-        if (view === undefined) {
+      const applySnapshot = (result) => {
+        if (disposed) return
+        if (result === undefined || result === null || result.ok !== true) {
           store.set({
-            configPhase: snapshot.status === 'ready' ? 'unavailable' : 'loading',
-            ns: undefined,
-            configServers: {},
-            writable: snapshot.view?.writable === true,
+            configPhase: 'unavailable',
+            watchPhase: 'error',
+            refreshing: false,
+            error: result?.message ?? t('unavailable'),
           })
           return
         }
-        const section = view.value !== null && typeof view.value === 'object' ? view.value : {}
-        const servers = section.servers !== null && typeof section.servers === 'object' ? section.servers : {}
         store.set({
           configPhase: 'ready',
-          ns: view.ns,
-          configServers: servers,
-          writable: snapshot.view?.writable === true,
+          watchPhase: 'ready',
+          ns: 'mcp-native-rows',
+          configServers: result.servers !== null && typeof result.servers === 'object' ? result.servers : {},
+          servers: Array.isArray(result.statuses) ? result.statuses : [],
+          writable: result.writable === true,
+          refreshing: false,
+          error: result.ok === true ? null : result.message,
         })
       }
 
-      const startWatch = () => {
-        if (watchAbort !== undefined) watchAbort.abort()
-        const mcp = manager()
-        if (mcp === undefined || typeof mcp.watch !== 'function') {
-          store.set({ watchPhase: 'error', error: t('mcpAbsent') })
-          return
+      const syncConfig = async (manual) => {
+        if (manual === true) store.set({ refreshing: true })
+        const api = rowsApi()
+        if (api === undefined || typeof api.list !== 'function') {
+          store.set({
+            configPhase: 'unavailable',
+            refreshing: false,
+            error: t('unavailable'),
+          })
+          return undefined
         }
-        const abort = new AbortController()
-        watchAbort = abort
-        store.set({ watchPhase: 'loading', refreshing: true })
-        void (async () => {
-          try {
-            const stream = mcp.watch(abort.signal)
-            for await (const list of stream) {
-              if (abort.signal.aborted) return
-              store.set({
-                watchPhase: 'ready',
-                refreshing: false,
-                servers: Array.isArray(list) ? list : [],
-                error: null,
-              })
-            }
-            if (!abort.signal.aborted) {
-              store.set({ watchPhase: 'error', refreshing: false, error: t('streamEnded') })
-            }
-          } catch (error) {
-            if (!abort.signal.aborted) {
-              store.set({ watchPhase: 'error', refreshing: false, error: messageOf(error) })
-            }
+        try {
+          const result = await api.list()
+          applySnapshot(result)
+          return result
+        } catch (error) {
+          if (!disposed) {
+            store.set({
+              configPhase: 'unavailable',
+              refreshing: false,
+              error: t('writeFailed', { message: messageOf(error) }),
+            })
           }
-        })()
+          return undefined
+        }
+      }
+
+      const refresh = () => {
+        if (refreshRunning !== undefined) return refreshRunning
+        refreshRunning = syncConfig(true).finally(() => { refreshRunning = undefined })
+        return refreshRunning
+      }
+
+      /** Show the archive warning alongside an otherwise successful write. */
+      const noticeFor = (result, okKey) => {
+        if (result?.archive?.synced === false) {
+          return { tone: 'warn', text: t('savedArchiveFailed', { message: String(result.archive.message ?? '') }) }
+        }
+        return { tone: 'ok', text: t(okKey) }
+      }
+
+      const importLocal = async () => {
+        const api = rowsApi()
+        if (api === undefined || typeof api.importLocal !== 'function') return
+        store.set({ notice: null, confirming: null, importing: true })
+        try {
+          const result = await api.importLocal()
+          applySnapshot(result)
+          const imported = Array.isArray(result?.imported) ? result.imported : []
+          const skipped = Array.isArray(result?.skipped) ? result.skipped.length : 0
+          if (imported.length > 0) {
+            const message = skipped > 0
+              ? t('importedSomeSkipped', { count: imported.length, names: imported.join('、'), skipped })
+              : t('importedSome', { count: imported.length, names: imported.join('、') })
+            const warning = result?.archive?.synced === false
+              ? ` ${t('savedArchiveFailed', { message: String(result.archive.message ?? '') })}`
+              : ''
+            store.set({ notice: { tone: result?.archive?.synced === false ? 'warn' : 'ok', text: message + warning } })
+          } else {
+            store.set({
+              notice: {
+                tone: skipped > 0 ? 'warn' : 'ok',
+                text: t('importedNone', { count: Number(result?.available) || 0 }),
+              },
+            })
+          }
+        } catch (error) {
+          store.set({ notice: { tone: 'error', text: t('importFailed', { message: messageOf(error) }) } })
+        } finally {
+          store.set({ importing: false })
+        }
       }
 
       const setEnabled = async (name, enabled) => {
-        const state = store.getSnapshot()
-        if (state.ns === undefined) return
-        store.set({ notice: null })
+        const api = rowsApi()
+        if (api === undefined || typeof api.setEnabled !== 'function') return
+        store.set({ notice: null, confirming: null })
         store.setBusy(name, 'toggle')
         try {
-          const accepted = await ctx.configForms.get(state.ns).mutate([
-            { op: 'set', path: ['servers', name, 'enabled'], value: enabled },
-          ])
-          if (accepted) store.set({ notice: null })
-          else store.set({ notice: { tone: 'error', text: t('writeRefused') } })
+          const result = await api.setEnabled({ name, enabled })
+          applySnapshot(result)
+          store.set({ notice: result?.archive?.synced === false ? noticeFor(result, 'saved') : null })
         } catch (error) {
           store.set({ notice: { tone: 'error', text: t('writeFailed', { message: messageOf(error) }) } })
+          await syncConfig()
         } finally {
           store.clearBusy(name)
         }
@@ -623,148 +740,71 @@ window.__ModuleLoader__.load({
 
       const closeEditor = () => { store.set({ editor: null }) }
 
-      /** Write the draft through the settings service: one unset for a rename, one set. */
+      /** Write the draft into the shared mcp-client row; the Host mirrors it to CC Switch's archive. */
       const saveEditor = async (draft) => {
         const state = store.getSnapshot()
-        if (state.ns === undefined || state.writable !== true) return
+        if (state.writable !== true) return
+        const api = rowsApi()
+        if (api === undefined || typeof api.save !== 'function') return
         const name = draft.name.trim()
         if (validateDraft(t, draft, Object.keys(state.configServers)).length > 0) return
         const entry = entryOf(draft)
-        const ops = []
-        if (draft.mode === 'edit' && draft.originalName !== '' && draft.originalName !== name) {
-          ops.push({ op: 'unset', path: ['servers', draft.originalName] })
-        }
-        ops.push({ op: 'set', path: ['servers', name], value: entry })
         store.set({ notice: null, saving: true })
         try {
-          const accepted = await ctx.configForms.get(state.ns).mutate(ops)
-          if (!accepted) {
-            store.set({ notice: { tone: 'error', text: t('writeRefused') } })
-            return
-          }
-          store.set({ editor: null, notice: { tone: 'ok', text: t('saved') } })
+          const result = await api.save({
+            mode: draft.mode,
+            originalName: draft.originalName,
+            name,
+            enabled: draft.enabled === true,
+            config: entry,
+          })
+          applySnapshot(result)
+          store.set({ editor: null, notice: noticeFor(result, 'saved') })
         } catch (error) {
           store.set({ notice: { tone: 'error', text: t('saveFailed', { message: messageOf(error) }) } })
+          await syncConfig()
         } finally {
           store.set({ saving: false })
         }
       }
 
-      /** Two-step delete: the first click arms the row, the second writes the unset. */
+      /** Two-step delete: the first click arms the row, the second removes the DSH row. */
       const removeServer = async (name) => {
         const state = store.getSnapshot()
-        if (state.ns === undefined || state.writable !== true) return
+        if (state.writable !== true) return
+        const api = rowsApi()
+        if (api === undefined || typeof api.remove !== 'function') return
         if (state.confirming !== name) {
           store.set({ confirming: name, notice: { tone: 'info', text: t('confirmRemove', { name }) } })
           return
         }
         store.set({ notice: null, removing: name, confirming: null })
         try {
-          const accepted = await ctx.configForms.get(state.ns).mutate([
-            { op: 'unset', path: ['servers', name] },
-          ])
-          if (!accepted) {
-            store.set({ notice: { tone: 'error', text: t('writeRefused') } })
-            return
-          }
+          const result = await api.remove({ name })
+          applySnapshot(result)
           if (store.getSnapshot().editor !== null && store.getSnapshot().editor.originalName === name) {
             store.set({ editor: null })
           }
-          store.set({ notice: { tone: 'ok', text: t('removed') } })
+          store.set({ notice: noticeFor(result, 'removed') })
         } catch (error) {
           store.set({ notice: { tone: 'error', text: t('removeFailed', { message: messageOf(error) }) } })
+          await syncConfig()
         } finally {
           store.set({ removing: null })
         }
       }
 
-      const runProbe = async (name) => {
-        const mcp = manager()
-        if (mcp === undefined || typeof mcp.probe !== 'function') return
-        const abort = new AbortController()
-        probeAborts.set(name, abort)
-        store.setProbe(name, { state: 'running' })
-        try {
-          const response = await mcp.probe(name, abort.signal)
-          if (response === undefined || response.ok !== true) {
-            store.setProbe(name, {
-              state: 'error',
-              text: t('probeFailedBare', {
-                message: explain(t, response?.error?.message) ?? t('errNoReason'),
-              }),
-            })
-            return
-          }
-          const value = response.value
-          if (value !== null && typeof value === 'object' && value.ok === true) {
-            store.setProbe(name, {
-              state: 'ok',
-              text: t(value.truncated ? 'probeOkTruncated' : 'probeOk', {
-                count: Array.isArray(value.toolNames) ? value.toolNames.length : 0,
-                ms: Math.round(Number(value.durationMs) || 0),
-              }),
-            })
-            return
-          }
-          const stage = String(value?.stage ?? '')
-          store.setProbe(name, {
-            state: 'error',
-            text: t('probeFailed', {
-              stage: stage === 'connect' ? t('stageConnect') : stage === 'list' ? t('stageList') : stage || '?',
-              message: explain(t, value?.message) ?? t('errNoReason'),
-            }),
-          })
-        } catch (error) {
-          if (!abort.signal.aborted) store.setProbe(name, { state: 'error', text: messageOf(error) })
-        } finally {
-          probeAborts.delete(name)
-          const current = store.getSnapshot().probes[name]
-          if (current === undefined || current.state === 'running') store.setProbe(name, undefined)
-        }
-      }
-
-      const restart = async (name) => {
-        const mcp = manager()
-        if (mcp === undefined || typeof mcp.restart !== 'function') return
-        const pendingProbe = probeAborts.get(name)
-        if (pendingProbe !== undefined) {
-          pendingProbe.abort()
-          probeAborts.delete(name)
-          store.setProbe(name, undefined)
-        }
-        store.set({ notice: null })
-        store.setBusy(name, 'restart')
-        try {
-          const response = await mcp.restart(name)
-          if (response === undefined || response.ok !== true) {
-            store.set({
-              notice: {
-                tone: 'error',
-                text: t('restartFailed', { message: explain(t, response?.error?.message) ?? t('errNoReason') }),
-              },
-            })
-          }
-        } catch (error) {
-          store.set({ notice: { tone: 'error', text: t('restartFailed', { message: messageOf(error) }) } })
-        } finally {
-          store.clearBusy(name)
-        }
-      }
-
-      ctx.effect(() => describe.subscribe(syncConfig), 'mcp-panel: configuration updates')
       ctx.effect(() => {
-        void describe.ensure().then(syncConfig, () => {})
-        syncConfig()
-        startWatch()
+        disposed = false
+        void refresh()
+        const timer = setInterval(() => { void refresh() }, 2000)
         return () => {
-          if (watchAbort !== undefined) watchAbort.abort()
-          for (const abort of probeAborts.values()) abort.abort()
-          probeAborts.clear()
+          disposed = true
+          clearInterval(timer)
         }
-      }, 'mcp-panel: manager stream')
+      }, 'mcp-panel: shared rows polling')
       ctx.effect(() => ctx.on('connection/reset', () => {
-        void describe.ensure()
-        startWatch()
+        void refresh()
       }), 'mcp-panel: reconnect')
 
       /**
@@ -834,9 +874,10 @@ window.__ModuleLoader__.load({
               value: form.name,
               spellCheck: false,
               autoComplete: 'off',
+              readOnly: draft.mode === 'edit',
               onChange: (event) => update({ name: event.target.value }),
             }),
-            h('p', { className: 'mcpp-hint' }, t('nameHint'))
+            h('p', { className: 'mcpp-hint' }, t(draft.mode === 'edit' ? 'nameLockedHint' : 'nameHint'))
           ),
           h('label', { className: 'mcpp-field' },
             h('span', { className: 'mcpp-label' }, t('transportLabel')),
@@ -934,7 +975,6 @@ window.__ModuleLoader__.load({
           ? row.entry.enabled !== false
           : configReady ? true : undefined
         const busy = state.busy[row.name]
-        const probeState = state.probes[row.name]
         const editable = row.entry !== undefined && configReady
         const retained = row.configured === false
         const confirming = state.confirming === row.name
@@ -943,10 +983,6 @@ window.__ModuleLoader__.load({
           ? entryMeta(t, row.entry)
           : retained ? t('retained') : configReady ? t('unmanaged') : t('loading')
         const failedDetail = status.tone === 'error' ? status.detail : undefined
-        // A connected server has nothing left for a probe to establish, and a
-        // single-session HTTP server refuses the extra connection a probe opens.
-        const connectedLive = row.status !== undefined && row.status !== null && row.status.state === 'connected'
-        const probeRunning = probeState !== undefined && probeState.state === 'running'
         return h('li', {
           className: 'mcpp-row',
           'data-on': enabled === false ? 'false' : 'true',
@@ -961,24 +997,6 @@ window.__ModuleLoader__.load({
             status.text
           ),
           h('div', { className: 'mcpp-actions' },
-            h('button', {
-              type: 'button',
-              className: 'mcpp-button',
-              'data-busy': probeRunning ? 'true' : 'false',
-              'aria-busy': probeRunning ? 'true' : 'false',
-              'aria-label': connectedLive ? t('testDisabledConnected') : t('test'),
-              title: connectedLive ? t('testDisabledConnected') : undefined,
-              disabled: connectedLive || probeRunning,
-              onClick: () => { void runProbe(row.name) },
-            }, t('test')),
-            h('button', {
-              type: 'button',
-              className: 'mcpp-button',
-              'data-busy': busy === 'restart' ? 'true' : 'false',
-              'aria-busy': busy === 'restart' ? 'true' : 'false',
-              disabled: enabled !== true || busy !== undefined || retained,
-              onClick: () => { void restart(row.name) },
-            }, t('restart')),
             editable && state.writable === true
               ? h('button', {
                 type: 'button',
@@ -1013,26 +1031,6 @@ window.__ModuleLoader__.load({
         ),
         failedDetail !== undefined
           ? h('p', { className: 'mcpp-detail', 'data-tone': 'error' }, failedDetail)
-          : null,
-        probeState !== undefined && probeState.state === 'ok'
-          ? h('p', { className: 'mcpp-detail', role: 'status' }, probeState.text)
-          : null,
-        probeState !== undefined && probeState.state === 'error' && !connectedLive
-          ? (() => {
-            // Two failure kinds say nothing about a healthy server: a probe round is
-            // capped at 10 s, and a single-session HTTP server refuses the second
-            // connection a probe opens while the live instance holds the first.
-            const connected = row.status !== undefined && row.status !== null && row.status.state === 'connected'
-            const singleSession = /already connected to a transport/i.test(probeState.text)
-            const timedOut = !singleSession && /timed out|超时/i.test(probeState.text)
-            const tone = singleSession || timedOut ? 'warn' : 'error'
-            const note = singleSession
-              ? t('probeSingleSession')
-              : timedOut ? t(connected ? 'probeTimeoutConnected' : 'probeTimeoutOffline') : null
-            return h('div', null,
-              h('p', { className: 'mcpp-detail', 'data-tone': tone, role: 'status' }, probeState.text),
-              note === null ? null : h('p', { className: 'mcpp-detail' }, note))
-          })()
           : null
         )
       }
@@ -1055,12 +1053,18 @@ window.__ModuleLoader__.load({
                   className: 'mcpp-button',
                   'aria-busy': state.refreshing ? 'true' : 'false',
                   disabled: state.refreshing,
-                  onClick: startWatch,
+                  onClick: refresh,
                 }, t('refresh')),
                 h('button', {
                   type: 'button',
                   className: 'mcpp-button',
-                  disabled: state.configPhase !== 'ready' || state.writable !== true || state.saving,
+                  disabled: state.configPhase !== 'ready' || state.writable !== true || state.saving || state.importing === true,
+                  onClick: () => { void importLocal() },
+                }, state.importing === true ? t('importing') : t('importLocal')),
+                h('button', {
+                  type: 'button',
+                  className: 'mcpp-button',
+                  disabled: state.configPhase !== 'ready' || state.writable !== true || state.saving || state.importing === true,
                   onClick: startCreate,
                 }, t('create'))
               )
@@ -1090,7 +1094,7 @@ window.__ModuleLoader__.load({
                 : null,
               state.error === null ? null : h('p', { className: 'mcpp-detail', 'data-tone': 'error' }, state.error),
               state.configPhase === 'ready' && state.writable === true
-                ? h('p', { className: 'mcpp-foot' }, t('foot'))
+                ? h('p', { className: 'mcpp-foot' }, t('nativeFoot'))
                 : null
             )
           )
@@ -1130,7 +1134,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'configForms'],
+      inject: ['slots', 'locale', 'remote'],
       apply,
     }
   },

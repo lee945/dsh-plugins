@@ -1,6 +1,6 @@
 {
   "name": "dsh-mcp-panel",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "type": "module",
   "description": "MCP server panel for the DSH web/desktop client: edit the shared DeepSeek Harness mcp-client rows that CC Switch also manages, and mirror edits into CC Switch's MCP archive.",

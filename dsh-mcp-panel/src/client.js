@@ -562,7 +562,7 @@ window.__ModuleLoader__.load({
       })
       const createContribution = () => ({
         package: PACKAGE,
-        descriptors: ['list', 'save', 'setEnabled', 'remove', 'importLocal'].map(endpoint),
+        descriptors: ['list', 'save', 'setEnabled', 'removeRow', 'importLocal'].map(endpoint),
       })
       const mount = () => {
         mountPromise = (async () => {
@@ -602,7 +602,7 @@ window.__ModuleLoader__.load({
         list: () => call('list', {}),
         save: (request) => call('save', request),
         setEnabled: (request) => call('setEnabled', request),
-        remove: (request) => call('remove', request),
+        remove: (request) => call('removeRow', request),
         importLocal: () => call('importLocal', {}),
       })
       let refreshRunning

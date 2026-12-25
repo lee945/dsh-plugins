@@ -462,7 +462,7 @@ export default class NativeMcpRows extends TypertRemoteService {
     return { ...state, archive: sync }
   }
 
-  async remove(request) {
+  async removeRow(request) {
     const name = String(request?.name ?? '').trim()
     const archive = await this.commit((text) => {
       const result = removeNativeRow(text, request)
@@ -525,7 +525,7 @@ Object.defineProperty(NativeMcpRows.prototype, REMOTE_METHOD_DESCRIPTOR, {
       { method: 'list', invocation: Object.freeze({ kind: 'direct' }) },
       { method: 'save', invocation: Object.freeze({ kind: 'direct' }) },
       { method: 'setEnabled', invocation: Object.freeze({ kind: 'direct' }) },
-      { method: 'remove', invocation: Object.freeze({ kind: 'direct' }) },
+      { method: 'removeRow', invocation: Object.freeze({ kind: 'direct' }) },
       { method: 'importLocal', invocation: Object.freeze({ kind: 'direct' }) },
     ]),
   }),
